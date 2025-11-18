@@ -1,0 +1,13 @@
+package org.chaitanya.journalentries;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+
+@SpringBootTest
+class JournalEntriesApplicationTests {
+
+    @Test
+    void contextLoads() {
+    }
+
+}
