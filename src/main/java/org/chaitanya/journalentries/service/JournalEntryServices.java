@@ -1,7 +1,10 @@
 package org.chaitanya.journalentries.service;
 
+import org.bson.types.ObjectId;
 import org.chaitanya.journalentries.model.JournalEntry;
+import org.chaitanya.journalentries.model.User;
 import org.chaitanya.journalentries.repository.JournalEntryMongoRepository;
+import org.chaitanya.journalentries.repository.UserMongoRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -10,41 +13,50 @@ import java.util.List;
 @Service
 public class JournalEntryServices {
     @Autowired
-    private JournalEntryMongoRepository journalEntryMongoRepository;
+    JournalEntryMongoRepository journalEntryMongoRepository;
+    @Autowired
+    UserMongoRepository userMongoRepository;
+    @Autowired
+    UserServices userServices;
 
-//    insert one entry
-//S save(S entity);
-    public JournalEntry createAJournal(JournalEntry myEntry){
-        return journalEntryMongoRepository.save(myEntry);
+    public JournalEntry craeteJournal(String userName, JournalEntry journalEntryData){
+//        fetch user
+        User user = userServices.showUserByUserName(userName);
+//        journal save in journam entries
+        JournalEntry saved = journalEntryMongoRepository.save(journalEntryData);
+//        add db ref
+        user.getJournalEntries().add(saved);
+//        updateUser
+        userMongoRepository.save(user);
+
+        return saved;
     }
 
-//    insert multiple entries in bulk (for testing )
-//Iterable<S> saveAll(Iterable<S> entities);
-    public List <JournalEntry> createMulJournals(List <JournalEntry> allEntries){
-        return journalEntryMongoRepository.saveAll(allEntries);
-
+    public List <JournalEntry> getALlUserJournal(String userName){
+        User user = userServices.showUserByUserName(userName);
+        return user.getJournalEntries();
+    }
+    public JournalEntry updateJournal(String journalID, JournalEntry journalEntryData){
+        try {
+            JournalEntry byId = journalEntryMongoRepository.findById(journalID);
+            byId.setTitle(journalEntryData.getTitle());
+            byId.setContent(journalEntryData.getContent());
+            JournalEntry saved = journalEntryMongoRepository.save(byId);
+            return saved;
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 
-//    fetch all entries
-//Iterable<T> findAll();
-
-    public List <JournalEntry> getAllEntries(){
-        return journalEntryMongoRepository.findAll();
-    }
-//    fetch by id
-//findById(ID id);
-    public JournalEntry getEntryById(String id){
-        return journalEntryMongoRepository.findById(id).orElse(null);
+    public Boolean deleteJournalById(String journalID,String userName){
+        User userData = userServices.showUserByUserName(userName);
+        ObjectId idToRemove = new ObjectId(journalID);
+        userData.getJournalEntries().removeIf(x->x.getId().equals(idToRemove));
+        userMongoRepository.save(userData);
+        journalEntryMongoRepository.deleteById(idToRemove);
+        return true;
     }
 
-//    update by id
 
-//    no default update use save to achive this
 
-//    delete by id
-//void deleteById(ID id);
-    public void deleteEntryById(String id){
-        journalEntryMongoRepository.deleteById(id);
-
-    }
 }
